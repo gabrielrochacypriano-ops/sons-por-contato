@@ -107,8 +107,8 @@ data class Config(
     val contatos: List<Contato> = emptyList(),
     val sonsPersonalizados: List<SomPersonalizado> = emptyList(),
     val tutorialVisto: Boolean = false,
-    /** Recusar automaticamente ligações de números que não estão na agenda. */
-    val recusarForaDaAgenda: Boolean = false,
+    /** Bloquear (sem tocar, sem aparecer) ligações de números que não estão na agenda. */
+    val recusarForaDaAgenda: Boolean = true,
 ) {
     fun padrao(c: Canal) = padroes[c] ?: Regra.padraoPara(c)
 
@@ -118,7 +118,7 @@ data class Config(
         put("apagarDosOutros", apagarDosOutros)
         put("substituirOriginal", substituirOriginal)
         put("tutorialVisto", tutorialVisto)
-        put("recusarForaDaAgenda", recusarForaDaAgenda)
+        put("bloquearForaDaAgenda", recusarForaDaAgenda)
         put("padroes", JSONObject().apply { padroes.forEach { (c, r) -> put(c.name, r.toJson()) } })
         put("contatos", JSONArray().apply { contatos.forEach { put(it.toJson()) } })
         put("sons", JSONArray().apply { sonsPersonalizados.forEach { put(it.toJson()) } })
@@ -138,7 +138,7 @@ data class Config(
                 apagarDosOutros = o.optBoolean("apagarDosOutros", false),
                 substituirOriginal = o.optBoolean("substituirOriginal", true),
                 tutorialVisto = o.optBoolean("tutorialVisto", false),
-                recusarForaDaAgenda = o.optBoolean("recusarForaDaAgenda", false),
+                recusarForaDaAgenda = o.optBoolean("bloquearForaDaAgenda", true),
                 padroes = padroes,
                 contatos = (0 until cj.length()).mapNotNull { cj.optJSONObject(it)?.let(Contato::fromJson) },
                 sonsPersonalizados = (0 until sj.length()).mapNotNull { sj.optJSONObject(it)?.let(SomPersonalizado::fromJson) },

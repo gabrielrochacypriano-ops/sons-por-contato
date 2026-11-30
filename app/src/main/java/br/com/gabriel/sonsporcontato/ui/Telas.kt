@@ -493,8 +493,8 @@ fun TelaPadroes(cfg: Config, voltar: () -> Unit) {
             Titulo("Números fora da agenda")
             Cartao {
                 LinhaSwitch(
-                    titulo = "Recusar ligações de quem não está na agenda",
-                    subtitulo = if (cfg.recusarForaDaAgenda) "Ligado: a ligação é recusada na hora e fica como perdida no registro"
+                    titulo = "Bloquear ligações de quem não está na agenda",
+                    subtitulo = if (cfg.recusarForaDaAgenda) "Ligado: números fora da agenda (e números ocultos) são bloqueados. Não toca, não aparece na tela e não avisa. Fica só no registro de chamadas."
                     else "Desligado: a ligação aparece na tela, mas em silêncio",
                     valor = cfg.recusarForaDaAgenda,
                 ) { v -> Repo.atualizar { it.copy(recusarForaDaAgenda = v) } }
@@ -581,7 +581,7 @@ fun TelaConfigurar(cfg: Config, voltar: () -> Unit) {
                 if (Build.VERSION.SDK_INT >= 29) {
                     Passo(
                         6, "Filtrar ligações",
-                        "Deixa o app silenciar o toque das ligações (inclusive de números fora da agenda). " +
+                        "Necessário para bloquear ligações de números fora da agenda. " +
                             "No Samsung, ele entra no lugar do identificador de chamadas.",
                         filtroLigacoesAtivo(ctx), "Ativar",
                     ) {
