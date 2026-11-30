@@ -52,6 +52,15 @@
             </intent-filter>
         </service>
 
+        <service
+            android:name=".core.Triagem"
+            android:exported="true"
+            android:permission="android.permission.BIND_SCREENING_SERVICE">
+            <intent-filter>
+                <action android:name="android.telecom.CallScreeningService" />
+            </intent-filter>
+        </service>
+
         <receiver
             android:name=".core.CallReceiver"
             android:exported="true">

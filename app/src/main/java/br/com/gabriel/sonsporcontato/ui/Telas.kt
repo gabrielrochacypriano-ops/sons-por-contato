@@ -490,6 +490,15 @@ fun TelaPadroes(cfg: Config, voltar: () -> Unit) {
                 Spacer(Modifier.height(12.dp))
                 CartaoCanal(canal, cfg.padrao(canal), null, cfg) { nova -> if (nova != null) Repo.salvarPadrao(canal, nova) }
             }
+            Titulo("Números fora da agenda")
+            Cartao {
+                LinhaSwitch(
+                    titulo = "Recusar ligações de quem não está na agenda",
+                    subtitulo = if (cfg.recusarForaDaAgenda) "Ligado: a ligação é recusada na hora e fica como perdida no registro"
+                    else "Desligado: a ligação aparece na tela, mas em silêncio",
+                    valor = cfg.recusarForaDaAgenda,
+                ) { v -> Repo.atualizar { it.copy(recusarForaDaAgenda = v) } }
+            }
             Titulo("Barra de notificações")
             Cartao {
                 LinhaSwitch(
@@ -511,6 +520,13 @@ private fun temPerm(ctx: Context, p: String) = ContextCompat.checkSelfPermission
 private fun semRestricaoBateria(ctx: Context) =
     (ctx.getSystemService(Context.POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(ctx.packageName)
 
+fun filtroLigacoesAtivo(ctx: Context): Boolean {
+    if (Build.VERSION.SDK_INT < 29) return true
+    val rm = ctx.getSystemService(android.app.role.RoleManager::class.java) ?: return true
+    return !rm.isRoleAvailable(android.app.role.RoleManager.ROLE_CALL_SCREENING) ||
+        rm.isRoleHeld(android.app.role.RoleManager.ROLE_CALL_SCREENING)
+}
+
 fun passosFaltando(ctx: Context): Int {
     var n = 0
     if (!NotificationWatcher.ativo(ctx)) n++
@@ -518,6 +534,7 @@ fun passosFaltando(ctx: Context): Int {
     if (!temPerm(ctx, Manifest.permission.READ_PHONE_STATE) || !temPerm(ctx, Manifest.permission.READ_CALL_LOG)) n++
     if (Build.VERSION.SDK_INT >= 33 && !temPerm(ctx, Manifest.permission.POST_NOTIFICATIONS)) n++
     if (!semRestricaoBateria(ctx)) n++
+    if (!filtroLigacoesAtivo(ctx)) n++
     return n
 }
 
@@ -529,6 +546,7 @@ fun TelaConfigurar(cfg: Config, voltar: () -> Unit) {
     val chave = tick + atualiza
 
     val pedirVarias = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { atualiza++ }
+    val pedirFiltro = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { atualiza++ }
 
     fun abrir(i: Intent) {
         runCatching { ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
@@ -559,6 +577,19 @@ fun TelaConfigurar(cfg: Config, voltar: () -> Unit) {
                     semRestricaoBateria(ctx), "Liberar",
                 ) {
                     abrir(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${ctx.packageName}")))
+                }
+                if (Build.VERSION.SDK_INT >= 29) {
+                    Passo(
+                        6, "Filtrar ligações",
+                        "Deixa o app silenciar o toque das ligações (inclusive de números fora da agenda). " +
+                            "No Samsung, ele entra no lugar do identificador de chamadas.",
+                        filtroLigacoesAtivo(ctx), "Ativar",
+                    ) {
+                        val rm = ctx.getSystemService(android.app.role.RoleManager::class.java)
+                        runCatching {
+                            pedirFiltro.launch(rm!!.createRequestRoleIntent(android.app.role.RoleManager.ROLE_CALL_SCREENING))
+                        }.onFailure { abrir(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) }
+                    }
                 }
             }
 
