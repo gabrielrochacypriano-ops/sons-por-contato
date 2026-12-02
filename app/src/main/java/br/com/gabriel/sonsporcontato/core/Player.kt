@@ -17,17 +17,65 @@ import br.com.gabriel.sonsporcontato.data.Regra
 import br.com.gabriel.sonsporcontato.data.Repo
 import br.com.gabriel.sonsporcontato.data.Sons
 import br.com.gabriel.sonsporcontato.data.Vibracoes
+import kotlin.math.roundToInt
 
-/** Toca sons e vibrações. Uma chamada por vez; mensagens podem tocar por cima. */
+/** Toca sons e vibrações, com volume e força próprios de cada contato. */
 object Player {
     private const val TAG = "Player"
     private val main = Handler(Looper.getMainLooper())
 
     private var tocandoMsg: MediaPlayer? = null
     private var tocandoChamada: MediaPlayer? = null
+    private var previa: MediaPlayer? = null
     private var chamadaAtiva: String? = null
     private var wake: PowerManager.WakeLock? = null
-    private val pararChamada = Runnable { pararChamada(null) }
+    private var appCtx: Context? = null
+    private val pararChamadaRun = Runnable { pararChamada(null) }
+    private val pararPreviaRun = Runnable { pararPrevia() }
+
+    // ------------------------------------------------------------ volume
+
+    /** Volume do alarme antes de o app mexer (para devolver depois). */
+    private var volumeOriginal: Int? = null
+
+    private fun usaAlarme(ctx: Context) = Repo.atual(ctx).tocarNoSilencioso
+
+    /**
+     * No modo "tocar mesmo no silencioso" o som sai pelo canal de alarme: aí o app ajusta o volume
+     * desse canal para a porcentagem do contato (absoluto, não depende do volume do celular) e
+     * devolve o volume anterior quando termina. Fora desse modo, a porcentagem é aplicada sobre o
+     * volume de notificação/toque do celular.
+     */
+    private fun aplicarVolume(ctx: Context, mp: MediaPlayer, pct: Int) {
+        val p = pct.coerceIn(0, 100)
+        if (usaAlarme(ctx)) {
+            runCatching {
+                val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                if (volumeOriginal == null) volumeOriginal = am.getStreamVolume(AudioManager.STREAM_ALARM)
+                val max = am.getStreamMaxVolume(AudioManager.STREAM_ALARM)
+                val alvo = if (p == 0) 0 else (max * p / 100f).roundToInt().coerceIn(1, max)
+                am.setStreamVolume(AudioManager.STREAM_ALARM, alvo, 0)
+            }
+            mp.setVolume(if (p == 0) 0f else 1f, if (p == 0) 0f else 1f)
+        } else {
+            // curva suave: 50% soa como "metade" para o ouvido
+            val v = (p / 100f).let { it * it }
+            mp.setVolume(v, v)
+        }
+    }
+
+    /** Devolve o volume do alarme quando nada mais está tocando. */
+    private fun talvezRestaurarVolume(ctx: Context) {
+        if (tocandoMsg != null || tocandoChamada != null || previa != null) return
+        val orig = volumeOriginal ?: return
+        volumeOriginal = null
+        runCatching {
+            val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            am.setStreamVolume(AudioManager.STREAM_ALARM, orig, 0)
+        }
+    }
+
+    // ------------------------------------------------------------ base
 
     private fun vibrator(ctx: Context): Vibrator =
         if (Build.VERSION.SDK_INT >= 31) {
@@ -38,9 +86,8 @@ object Player {
         }
 
     private fun atributos(ctx: Context, chamada: Boolean): AudioAttributes {
-        val noSilencioso = Repo.atual(ctx).tocarNoSilencioso
         val uso = when {
-            noSilencioso -> AudioAttributes.USAGE_ALARM
+            usaAlarme(ctx) -> AudioAttributes.USAGE_ALARM
             chamada -> AudioAttributes.USAGE_NOTIFICATION_RINGTONE
             else -> AudioAttributes.USAGE_NOTIFICATION
         }
@@ -52,12 +99,12 @@ object Player {
 
     /** Se não for para furar o silencioso, respeita o modo silencioso / vibrar do celular. */
     private fun podeTocarSom(ctx: Context): Boolean {
-        if (Repo.atual(ctx).tocarNoSilencioso) return true
+        if (usaAlarme(ctx)) return true
         val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         return am.ringerMode == AudioManager.RINGER_MODE_NORMAL
     }
 
-    private fun criar(ctx: Context, somId: String?, chamada: Boolean, loop: Boolean): MediaPlayer? {
+    private fun criar(ctx: Context, somId: String?, chamada: Boolean, loop: Boolean, aoTerminar: (MediaPlayer) -> Unit): MediaPlayer? {
         val uri = Sons.uri(ctx, somId) ?: Sons.uri(ctx, if (chamada) Sons.PADRAO_CHAMADA else Sons.PADRAO_MENSAGEM)
         ?: return null
         return try {
@@ -65,76 +112,97 @@ object Player {
                 setAudioAttributes(atributos(ctx, chamada))
                 setDataSource(ctx, uri)
                 isLooping = loop
-                setOnCompletionListener { if (!loop) it.release().also { if (tocandoMsg === this) tocandoMsg = null } }
+                setOnCompletionListener { mp -> if (!loop) aoTerminar(mp) }
                 prepare()
             }
         } catch (e: Exception) {
             Log.w(TAG, "Falha ao abrir som $somId", e)
             if (somId != null && somId != Sons.PADRAO_MENSAGEM && somId != Sons.PADRAO_CHAMADA) {
-                criar(ctx, null, chamada, loop) // som apagado do celular: usa o padrão
+                criar(ctx, null, chamada, loop, aoTerminar) // som apagado do celular: usa o padrão
             } else null
         }
     }
 
-    private fun vibrar(ctx: Context, id: String?, repetir: Boolean, alarme: Boolean) {
+    /** Monta a vibração com a força escolhida (10 a 100%). */
+    private fun efeito(v: Vibrator, id: String?, forcaPct: Int, repetir: Boolean): VibrationEffect {
+        val p = Vibracoes.porId(id)
+        val f = forcaPct.coerceIn(10, 100) / 100f
+        val rep = if (repetir) 0 else -1
+        return if (v.hasAmplitudeControl()) {
+            val base = p.forcas ?: IntArray(p.tempos.size) { i -> if (i % 2 == 1) 255 else 0 }
+            val amps = IntArray(base.size) { i -> if (base[i] == 0) 0 else (base[i] * f).roundToInt().coerceIn(1, 255) }
+            VibrationEffect.createWaveform(p.tempos, amps, rep)
+        } else {
+            // Sem controle de força: imita com pulsos mais curtos (fraca) ou cheios (forte).
+            val tempos = LongArray(p.tempos.size) { i ->
+                val t = p.tempos[i]
+                if (i % 2 == 1) (t * (0.35f + 0.65f * f)).toLong().coerceAtLeast(15)
+                else if (i == 0) t else (t + p.tempos.getOrElse(i - 1) { 0L } * (1 - f) * 0.65f).toLong()
+            }
+            VibrationEffect.createWaveform(tempos, rep)
+        }
+    }
+
+    private fun vibrar(ctx: Context, id: String?, forca: Int, repetir: Boolean, alarme: Boolean) {
         val v = vibrator(ctx)
         if (!v.hasVibrator()) return
-        val p = Vibracoes.porId(id)
-        val rep = if (repetir) 0 else -1
-        val efeito = if (p.forcas != null && v.hasAmplitudeControl()) {
-            VibrationEffect.createWaveform(p.tempos, p.forcas, rep)
-        } else {
-            VibrationEffect.createWaveform(p.tempos, rep)
-        }
         try {
+            val e = efeito(v, id, forca, repetir)
             if (Build.VERSION.SDK_INT >= 33) {
                 val uso = if (alarme) VibrationAttributes.USAGE_ALARM
                 else if (repetir) VibrationAttributes.USAGE_RINGTONE else VibrationAttributes.USAGE_NOTIFICATION
-                v.vibrate(efeito, VibrationAttributes.createForUsage(uso))
+                v.vibrate(e, VibrationAttributes.createForUsage(uso))
             } else {
                 @Suppress("DEPRECATION")
-                v.vibrate(efeito, atributos(ctx, repetir))
+                v.vibrate(e, atributos(ctx, repetir))
             }
         } catch (e: Exception) {
             Log.w(TAG, "Falha ao vibrar", e)
         }
     }
 
-    /** Mensagem chegou. */
+    // ------------------------------------------------------------ mensagens
+
     fun mensagem(ctx: Context, r: Regra) {
+        val c = ctx.applicationContext
         main.post {
-            if (r.modo.temSom && podeTocarSom(ctx)) {
+            if (r.modo.temSom && podeTocarSom(c) && r.volume > 0) {
                 tocandoMsg?.runCatching { stop(); release() }
-                tocandoMsg = criar(ctx, r.som, chamada = false, loop = false)?.also { it.start() }
+                tocandoMsg = null
+                tocandoMsg = criar(c, r.som, chamada = false, loop = false) { mp ->
+                    mp.release()
+                    if (tocandoMsg === mp) tocandoMsg = null
+                    talvezRestaurarVolume(c)
+                }?.also { aplicarVolume(c, it, r.volume); it.start() }
             }
-            if (r.modo.temVibracao) vibrar(ctx, r.vibracao, repetir = false, alarme = Repo.atual(ctx).tocarNoSilencioso)
+            if (r.modo.temVibracao) vibrar(c, r.vibracao, r.forca, repetir = false, alarme = usaAlarme(c))
         }
     }
+
+    // ------------------------------------------------------------ chamadas
 
     /** Começa a tocar uma chamada até [pararChamada] (ou 60 s). */
     fun chamada(ctx: Context, chave: String, r: Regra) {
+        val c = ctx.applicationContext
+        appCtx = c
         main.post {
             if (chamadaAtiva == chave) return@post
-            pararChamadaAgora(ctx)
+            pararChamadaAgora(c)
             chamadaAtiva = chave
-            if (r.modo.temSom && podeTocarSom(ctx)) {
-                tocandoChamada = criar(ctx, r.som, chamada = true, loop = true)?.also { it.start() }
+            if (r.modo.temSom && podeTocarSom(c) && r.volume > 0) {
+                tocandoChamada = criar(c, r.som, chamada = true, loop = true) { }?.also {
+                    aplicarVolume(c, it, r.volume); it.start()
+                }
             }
-            if (r.modo.temVibracao) {
-                val vib = if (r.vibracao.startsWith("chamada")) r.vibracao else r.vibracao
-                vibrar(ctx, vib, repetir = true, alarme = Repo.atual(ctx).tocarNoSilencioso)
-            }
+            if (r.modo.temVibracao) vibrar(c, r.vibracao, r.forca, repetir = true, alarme = usaAlarme(c))
             runCatching {
-                val pm = ctx.getSystemService(Context.POWER_SERVICE) as PowerManager
+                val pm = c.getSystemService(Context.POWER_SERVICE) as PowerManager
                 wake = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "sonsporcontato:chamada").apply { acquire(65_000) }
             }
-            main.removeCallbacks(pararChamada)
-            main.postDelayed(pararChamada, 60_000)
-            appCtx = ctx.applicationContext
+            main.removeCallbacks(pararChamadaRun)
+            main.postDelayed(pararChamadaRun, 60_000)
         }
     }
-
-    private var appCtx: Context? = null
 
     /** Para a chamada. Se [chave] vier, só para se for a mesma chamada. */
     fun pararChamada(chave: String?) {
@@ -145,37 +213,44 @@ object Player {
     }
 
     private fun pararChamadaAgora(ctx: Context) {
-        main.removeCallbacks(pararChamada)
+        main.removeCallbacks(pararChamadaRun)
         tocandoChamada?.runCatching { stop(); release() }
         tocandoChamada = null
         if (chamadaAtiva != null) runCatching { vibrator(ctx).cancel() }
         chamadaAtiva = null
         wake?.runCatching { if (isHeld) release() }
         wake = null
+        talvezRestaurarVolume(ctx)
     }
 
-    // ---- pré-visualização no app ----
-    private var previa: MediaPlayer? = null
-    private val pararPrevia = Runnable { pararPrevia() }
+    // ------------------------------------------------------------ pré-visualização no app
 
-    fun previa(ctx: Context, somId: String?, chamada: Boolean) {
+    fun previa(ctx: Context, somId: String?, chamada: Boolean, volume: Int = 80) {
+        val c = ctx.applicationContext
+        appCtx = c
         pararPrevia()
-        previa = criar(ctx, somId, chamada, loop = false)?.also { it.start() }
-        main.postDelayed(pararPrevia, 6_000)
+        if (volume <= 0) return
+        previa = criar(c, somId, chamada, loop = false) { mp ->
+            mp.release()
+            if (previa === mp) previa = null
+            talvezRestaurarVolume(c)
+        }?.also { aplicarVolume(c, it, volume); it.start() }
+        main.postDelayed(pararPreviaRun, 6_000)
     }
 
-    fun previaVibracao(ctx: Context, id: String) {
-        vibrar(ctx, id, repetir = false, alarme = false)
+    fun previaVibracao(ctx: Context, id: String, forca: Int = 100) {
+        vibrar(ctx, id, forca, repetir = false, alarme = false)
     }
 
     fun previaRegra(ctx: Context, r: Regra, chamada: Boolean) {
-        if (r.modo.temSom) previa(ctx, r.som, chamada)
-        if (r.modo.temVibracao) previaVibracao(ctx, r.vibracao)
+        if (r.modo.temSom) previa(ctx, r.som, chamada, r.volume)
+        if (r.modo.temVibracao) previaVibracao(ctx, r.vibracao, r.forca)
     }
 
     fun pararPrevia() {
-        main.removeCallbacks(pararPrevia)
+        main.removeCallbacks(pararPreviaRun)
         previa?.runCatching { stop(); release() }
         previa = null
+        appCtx?.let { talvezRestaurarVolume(it) }
     }
 }

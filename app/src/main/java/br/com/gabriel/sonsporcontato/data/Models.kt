@@ -26,12 +26,18 @@ data class Regra(
     val vibracao: String = "dupla",
     /** Mostrar aviso (pop-up) na tela. Para ligações não se aplica. */
     val popup: Boolean = true,
+    /** Volume do som deste contato, 0 a 100 (%). */
+    val volume: Int = 80,
+    /** Força da vibração, 10 a 100 (%). */
+    val forca: Int = 100,
 ) {
     fun toJson() = JSONObject().apply {
         put("modo", modo.name)
         put("som", som ?: JSONObject.NULL)
         put("vibracao", vibracao)
         put("popup", popup)
+        put("volume", volume)
+        put("forca", forca)
     }
 
     companion object {
@@ -40,6 +46,8 @@ data class Regra(
             som = if (o.isNull("som")) null else o.optString("som"),
             vibracao = o.optString("vibracao", "dupla"),
             popup = o.optBoolean("popup", true),
+            volume = o.optInt("volume", 80).coerceIn(0, 100),
+            forca = o.optInt("forca", 100).coerceIn(10, 100),
         )
 
         fun padraoPara(canal: Canal, modo: Modo = Modo.SILENCIO) = Regra(
@@ -102,7 +110,7 @@ data class Config(
     /** Apagar da barra as notificações silenciosas de quem não está na lista. */
     val apagarDosOutros: Boolean = false,
     /** Para contatos da lista com pop-up: troca a notificação do WhatsApp pela nossa. */
-    val substituirOriginal: Boolean = true,
+    val substituirOriginal: Boolean = false,
     val padroes: Map<Canal, Regra> = Canal.entries.associateWith { Regra.padraoPara(it) },
     val contatos: List<Contato> = emptyList(),
     val sonsPersonalizados: List<SomPersonalizado> = emptyList(),
@@ -116,7 +124,7 @@ data class Config(
         put("ativo", ativo)
         put("tocarNoSilencioso", tocarNoSilencioso)
         put("apagarDosOutros", apagarDosOutros)
-        put("substituirOriginal", substituirOriginal)
+        put("substituirOriginal2", substituirOriginal)
         put("tutorialVisto", tutorialVisto)
         put("bloquearForaDaAgenda", recusarForaDaAgenda)
         put("padroes", JSONObject().apply { padroes.forEach { (c, r) -> put(c.name, r.toJson()) } })
@@ -136,7 +144,7 @@ data class Config(
                 ativo = o.optBoolean("ativo", true),
                 tocarNoSilencioso = o.optBoolean("tocarNoSilencioso", true),
                 apagarDosOutros = o.optBoolean("apagarDosOutros", false),
-                substituirOriginal = o.optBoolean("substituirOriginal", true),
+                substituirOriginal = o.optBoolean("substituirOriginal2", false),
                 tutorialVisto = o.optBoolean("tutorialVisto", false),
                 recusarForaDaAgenda = o.optBoolean("bloquearForaDaAgenda", true),
                 padroes = padroes,

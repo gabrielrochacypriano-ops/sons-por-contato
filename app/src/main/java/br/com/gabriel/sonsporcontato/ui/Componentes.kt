@@ -163,6 +163,42 @@ fun LinhaSwitch(titulo: String, subtitulo: String? = null, valor: Boolean, aoMud
     }
 }
 
+/** Barrinha de 0–100% (volume ou força). Salva e testa quando você solta o dedo. */
+@Composable
+fun LinhaSlider(
+    icone: ImageVector,
+    titulo: String,
+    valor: Int,
+    minimo: Int,
+    aoTestar: (Int) -> Unit,
+    aoSoltar: (Int) -> Unit,
+) {
+    var atual by remember(valor) { mutableFloatStateOf(valor.toFloat()) }
+    Row(
+        Modifier.fillMaxWidth().padding(start = 4.dp, end = 0.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icone, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(12.dp))
+        Text(titulo, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(62.dp))
+        Slider(
+            value = atual,
+            onValueChange = { atual = it },
+            onValueChangeFinished = { aoSoltar(atual.toInt()) },
+            valueRange = minimo.toFloat()..100f,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            "${atual.toInt()}%", style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.End,
+            modifier = Modifier.width(44.dp),
+        )
+        IconButton(onClick = { aoTestar(atual.toInt()) }, modifier = Modifier.size(36.dp)) {
+            Icon(Icons.Filled.PlayArrow, "Testar", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+        }
+    }
+}
+
 /**
  * Cartão de um canal (ligação, WhatsApp...). Se [padrao] não for nulo, mostra a opção
  * "Igual a todos os outros" (regra == null).
@@ -209,9 +245,19 @@ fun CartaoCanal(
             Spacer(Modifier.height(6.dp))
             if (efetiva.modo.temSom) {
                 LinhaEscolha(Icons.Filled.MusicNote, "Som", Sons.nome(ctx, efetiva.som, cfg)) { escolhendoSom = true }
+                LinhaSlider(
+                    icone = Icons.AutoMirrored.Filled.VolumeUp, titulo = "Volume",
+                    valor = efetiva.volume, minimo = 0,
+                    aoTestar = { Player.previa(ctx, efetiva.som, canal.ehChamada, it) },
+                ) { aoMudar(efetiva.copy(volume = it)); Player.previa(ctx, efetiva.som, canal.ehChamada, it) }
             }
             if (efetiva.modo.temVibracao) {
                 LinhaEscolha(Icons.Filled.Vibration, "Vibração", Vibracoes.porId(efetiva.vibracao).nome) { escolhendoVib = true }
+                LinhaSlider(
+                    icone = Icons.Filled.Vibration, titulo = "Força",
+                    valor = efetiva.forca, minimo = 10,
+                    aoTestar = { Player.previaVibracao(ctx, efetiva.vibracao, it) },
+                ) { aoMudar(efetiva.copy(forca = it)); Player.previaVibracao(ctx, efetiva.vibracao, it) }
             }
             if (!canal.ehChamada) {
                 LinhaSwitch(
@@ -224,19 +270,19 @@ fun CartaoCanal(
     }
 
     if (escolhendoSom) {
-        FolhaSom(atual = efetiva.som, chamada = canal.ehChamada, cfg = cfg, aoFechar = { escolhendoSom = false; Player.pararPrevia() }) {
+        FolhaSom(atual = efetiva.som, chamada = canal.ehChamada, cfg = cfg, volume = efetiva.volume, aoFechar = { escolhendoSom = false; Player.pararPrevia() }) {
             aoMudar(efetiva.copy(som = it))
         }
     }
     if (escolhendoVib) {
-        FolhaVibracao(atual = efetiva.vibracao, chamada = canal.ehChamada, aoFechar = { escolhendoVib = false }) {
+        FolhaVibracao(atual = efetiva.vibracao, chamada = canal.ehChamada, forca = efetiva.forca, aoFechar = { escolhendoVib = false }) {
             aoMudar(efetiva.copy(vibracao = it))
         }
     }
 }
 
 @Composable
-fun FolhaSom(atual: String?, chamada: Boolean, cfg: Config, aoFechar: () -> Unit, aoEscolher: (String) -> Unit) {
+fun FolhaSom(atual: String?, chamada: Boolean, cfg: Config, volume: Int = 80, aoFechar: () -> Unit, aoEscolher: (String) -> Unit) {
     val ctx = LocalContext.current
     val estado = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var aba by remember { mutableIntStateOf(0) }
@@ -253,7 +299,7 @@ fun FolhaSom(atual: String?, chamada: Boolean, cfg: Config, aoFechar: () -> Unit
             }
             selecionado = uri.toString()
             aoEscolher(uri.toString())
-            Player.previa(ctx, uri.toString(), chamada)
+            Player.previa(ctx, uri.toString(), chamada, volume)
         }
     }
 
@@ -323,7 +369,7 @@ fun FolhaSom(atual: String?, chamada: Boolean, cfg: Config, aoFechar: () -> Unit
                                 .clickable {
                                     selecionado = som.id
                                     aoEscolher(som.id)
-                                    Player.previa(ctx, som.id, chamada)
+                                    Player.previa(ctx, som.id, chamada, volume)
                                 }
                                 .padding(horizontal = 12.dp, vertical = 2.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -331,7 +377,7 @@ fun FolhaSom(atual: String?, chamada: Boolean, cfg: Config, aoFechar: () -> Unit
                             RadioButton(selected = selecionado == som.id, onClick = {
                                 selecionado = som.id
                                 aoEscolher(som.id)
-                                Player.previa(ctx, som.id, chamada)
+                                Player.previa(ctx, som.id, chamada, volume)
                             })
                             Text(som.nome, modifier = Modifier.weight(1f))
                             if (som.origem == Origem.MEUS) {
@@ -348,7 +394,7 @@ fun FolhaSom(atual: String?, chamada: Boolean, cfg: Config, aoFechar: () -> Unit
 }
 
 @Composable
-fun FolhaVibracao(atual: String, chamada: Boolean, aoFechar: () -> Unit, aoEscolher: (String) -> Unit) {
+fun FolhaVibracao(atual: String, chamada: Boolean, forca: Int = 100, aoFechar: () -> Unit, aoEscolher: (String) -> Unit) {
     val ctx = LocalContext.current
     var selecionado by remember { mutableStateOf(atual) }
     ModalBottomSheet(onDismissRequest = aoFechar) {
@@ -364,14 +410,14 @@ fun FolhaVibracao(atual: String, chamada: Boolean, aoFechar: () -> Unit, aoEscol
                     Modifier.fillMaxWidth().clickable {
                         selecionado = v.id
                         aoEscolher(v.id)
-                        Player.previaVibracao(ctx, v.id)
+                        Player.previaVibracao(ctx, v.id, forca)
                     }.padding(horizontal = 12.dp, vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     RadioButton(selected = selecionado == v.id, onClick = {
                         selecionado = v.id
                         aoEscolher(v.id)
-                        Player.previaVibracao(ctx, v.id)
+                        Player.previaVibracao(ctx, v.id, forca)
                     })
                     Text(v.nome, modifier = Modifier.weight(1f))
                     DesenhoVibracao(v)

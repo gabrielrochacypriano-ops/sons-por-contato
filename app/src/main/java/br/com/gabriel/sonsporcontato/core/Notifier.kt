@@ -48,6 +48,8 @@ object Notifier {
         acoes: Array<Notification.Action>?,
         icone: Icon?,
         app: String,
+        /** Some sozinho depois de alguns segundos (a notificação do próprio app continua na barra). */
+        temporario: Boolean,
     ) {
         criarCanais(ctx)
         val b = Notification.Builder(ctx, CANAL_POPUP)
@@ -60,6 +62,7 @@ object Notifier {
             .setCategory(Notification.CATEGORY_MESSAGE)
             .setContentIntent(abrir ?: abrirApp(ctx))
             .setOnlyAlertOnce(false)
+        if (temporario) b.setTimeoutAfter(8_000)
         icone?.let { b.setLargeIcon(it) }
         acoes?.forEach { runCatching { b.addAction(it) } }
         if (Build.VERSION.SDK_INT >= 31) b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_DEFERRED)

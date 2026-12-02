@@ -198,6 +198,7 @@ class NotificationWatcher : NotificationListenerService() {
         Notifier.popup(
             this, conversaId.hashCode(), conversa ?: titulo, texto,
             n.contentIntent, n.actions, icone, if (ehWhats) "WhatsApp" else "SMS",
+            temporario = !Repo.atual(this).substituirOriginal,
         )
     }
 

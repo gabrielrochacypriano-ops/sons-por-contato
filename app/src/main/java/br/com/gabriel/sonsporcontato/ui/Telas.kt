@@ -668,7 +668,8 @@ fun TelaConfigurar(cfg: Config, voltar: () -> Unit) {
                 HorizontalDivider(Modifier.padding(vertical = 4.dp))
                 LinhaSwitch(
                     "Trocar o aviso do WhatsApp pelo do app",
-                    "Para quem tem pop-up: some a notificação muda do WhatsApp e fica só a do app (com responder)",
+                    if (cfg.substituirOriginal) "Ligado: fica só a notificação do app. Ela não some sozinha se você ler a mensagem direto no WhatsApp."
+                    else "Desligado (recomendado): o pop-up do app aparece por alguns segundos e some; na barra fica a do WhatsApp, que some quando você lê.",
                     cfg.substituirOriginal,
                 ) { v -> Repo.atualizar { it.copy(substituirOriginal = v) } }
             }
