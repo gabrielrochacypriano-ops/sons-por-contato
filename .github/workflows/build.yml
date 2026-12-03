@@ -39,6 +39,9 @@ jobs:
         with:
           tag_name: v1.0.${{ github.run_number }}
           name: Clave 1.0.${{ github.run_number }}
-          body: "Baixe o arquivo Clave.apk abaixo e abra no celular para instalar."
+          body: |
+            ${{ github.event.head_commit.message }}
+
+            Baixe o arquivo Clave.apk abaixo e abra no celular para instalar.
           files: Clave.apk
           make_latest: true

@@ -90,6 +90,7 @@ private fun Barra(titulo: String, voltar: (() -> Unit)? = null, acoes: @Composab
 @Composable
 fun TelaInicio(cfg: Config, ir: (Tela) -> Unit) {
     val ctx = LocalContext.current
+    VerificarAtualizacaoAoAbrir()
     val tick by voltouAoApp
     val faltando = remember(tick, cfg) { passosFaltando(ctx) }
 
@@ -111,6 +112,7 @@ fun TelaInicio(cfg: Config, ir: (Tela) -> Unit) {
             Modifier.fillMaxSize().padding(pad),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 100.dp),
         ) {
+            item { CartaoAtualizacao(sempre = false) }
             if (faltando > 0) item {
                 Card(
                     onClick = { ir(Tela.Configurar) },
@@ -662,6 +664,8 @@ fun TelaConfigurar(cfg: Config, voltar: () -> Unit) {
                 }) { Text("Notificações do SMS") }
             }
 
+            Titulo("Sobre o Clave")
+            CartaoAtualizacao(sempre = true)
             Titulo("Opções")
             Cartao {
                 LinhaSwitch(
