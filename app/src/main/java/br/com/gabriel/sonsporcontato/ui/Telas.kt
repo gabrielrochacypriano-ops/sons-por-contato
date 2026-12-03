@@ -95,7 +95,7 @@ fun TelaInicio(cfg: Config, ir: (Tela) -> Unit) {
 
     Scaffold(
         topBar = {
-            Barra("Sons por Contato") {
+            Barra("Clave") {
                 IconButton(onClick = { ir(Tela.Configurar) }) { Icon(Icons.Filled.Settings, "Configurar") }
             }
         },
@@ -142,7 +142,7 @@ fun TelaInicio(cfg: Config, ir: (Tela) -> Unit) {
                     Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             if (ativo) Icons.Filled.NotificationsActive else Icons.Filled.PauseCircle, null,
-                            tint = if (ativo) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = if (ativo) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(32.dp),
                         )
                         Spacer(Modifier.width(14.dp))
@@ -150,18 +150,22 @@ fun TelaInicio(cfg: Config, ir: (Tela) -> Unit) {
                             Text(
                                 if (ativo) "Ligado" else "Pausado",
                                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
-                                color = if (ativo) Color.White else MaterialTheme.colorScheme.onSurface,
+                                color = if (ativo) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                             )
                             Text(
                                 if (ativo) "Só os contatos escolhidos fazem barulho" else "O app não está tocando nada",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = if (ativo) Color.White.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = if (ativo) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         Switch(
                             checked = ativo,
                             onCheckedChange = { v -> Repo.atualizar { it.copy(ativo = v) } },
-                            colors = SwitchDefaults.colors(checkedTrackColor = Color.White.copy(alpha = 0.35f), checkedThumbColor = Color.White),
+                            colors = SwitchDefaults.colors(
+                                checkedTrackColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.35f),
+                                checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                                checkedBorderColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.5f),
+                            ),
                         )
                     }
                 }

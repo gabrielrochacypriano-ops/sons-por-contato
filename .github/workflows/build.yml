@@ -27,18 +27,18 @@ jobs:
         run: gradle :app:assembleRelease --no-daemon --stacktrace
 
       - name: Renomear APK
-        run: cp app/build/outputs/apk/release/app-release.apk SonsPorContato.apk
+        run: cp app/build/outputs/apk/release/app-release.apk Clave.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: SonsPorContato
-          path: SonsPorContato.apk
+          name: Clave
+          path: Clave.apk
 
       - name: Publicar versão para baixar no celular
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
-          name: Sons por Contato 1.0.${{ github.run_number }}
-          body: "Baixe o arquivo SonsPorContato.apk abaixo e abra no celular para instalar."
-          files: SonsPorContato.apk
+          name: Clave 1.0.${{ github.run_number }}
+          body: "Baixe o arquivo Clave.apk abaixo e abra no celular para instalar."
+          files: Clave.apk
           make_latest: true
