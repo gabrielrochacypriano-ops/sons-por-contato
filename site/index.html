@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baixar o Clave</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calmo, seguro, premium; instruções curtas para qualquer pessoa.
+   IDEA: um brasão de ferro e prata, o porteiro que só deixa passar quem você escolhe.
+   PICTURE: o escudo do Clave, grande, com as ondas de som saindo do C.
+   COLOUR and TYPE: grafite e preto com prata; Cinzel no nome, Inter no texto.
+   LAYOUT: escudo e botão no topo, depois quatro passos numa coluna calma e um bloco do WhatsApp. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f7,#0e0f11);--ink:light-dark(#15171a,#eceef1);--soft:light-dark(#5d636c,#a2a8b0);--card:light-dark(#ffffff,#1a1c20);--line:light-dark(#dfe2e6,#2c2f35);--hero:#1a1c20;--silver:#c9ced6;--silver2:#e6e9ed}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.hero{background:var(--hero);color:var(--silver2);text-align:center;padding-top:clamp(36px,6vw,72px);padding-bottom:clamp(36px,6vw,64px);position:relative;overflow:hidden}
+.hero:before{content:"";position:absolute;inset:auto -10% -55% -10%;height:80%;background:radial-gradient(closest-side,#3a3d44,transparent);opacity:.8}
+.hero>*{position:relative}
+.shield{width:min(46vw,210px);height:auto;display:block;margin:0 auto 18px}
+h1{font-family:Cinzel,Georgia,serif;font-weight:600;font-size:clamp(40px,8vw,56px);line-height:1.05;letter-spacing:.04em;margin:0 0 10px;color:var(--silver2)}
+.lead{max-width:30em;margin:0 auto 26px;color:#b8bec6;font-size:17px;text-wrap:balance}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:0 30px;border-radius:16px;background:var(--silver2);color:#121316;font-weight:600;font-size:18px;text-decoration:none;transition:transform .15s}
+.btn:active{transform:scale(.98)}
+.btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.fine{margin:14px 0 0;color:#8f959e;font-size:14px}
+.wrap{max-width:640px;margin:0 auto}
+h2{font-size:24px;line-height:1.2;margin:0 0 18px;font-weight:600}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.step{display:grid;grid-template-columns:40px minmax(0,1fr);gap:14px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.n{width:40px;height:40px;border-radius:50%;background:#2b2e34;color:var(--silver2);display:grid;place-items:center;font-weight:600}
+.step b{display:block;font-weight:600;margin-bottom:2px}
+.step p{margin:0;color:var(--soft);font-size:15px}
+.path{display:inline;font-weight:500;color:var(--ink)}
+.note{margin-top:8px;font-size:14px;color:var(--soft)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.box p{margin:0 0 8px;color:var(--soft);font-size:15px}.box p:last-child{margin:0}
+.box strong{color:var(--ink);font-weight:600}
+footer{text-align:center;color:var(--soft);font-size:14px;padding:8px 16px 40px}
+@media (prefers-reduced-motion:reduce){.btn{transition:none}}
+</style>
+</head>
+<body>
+<header class="band hero">
+  <svg class="shield" viewBox="0 0 100 100" role="img" aria-label="Logo do Clave: escudo com C e ondas de som">
+    <rect width="100" height="100" rx="24" fill="#2B2E34"/>
+    <path d="M50 12 L82 22 V48 Q82 76 50 90 Q18 76 18 48 V22 Z" fill="#121316" stroke="#C9CED6" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M53.6 38.5 A15 15 0 1 0 53.6 61.5" fill="none" stroke="#E6E9ED" stroke-width="7" stroke-linecap="round"/>
+    <path d="M63.9 40.7 A22 22 0 0 1 63.9 59.3" fill="none" stroke="#C9CED6" stroke-width="4" stroke-linecap="round"/>
+    <path d="M70.3 37.7 A29 29 0 0 1 70.3 62.3" fill="none" stroke="#8A9099" stroke-width="4" stroke-linecap="round"/>
+  </svg>
+  <h1>Clave</h1>
+  <p class="lead">Escolha quem pode fazer seu celular tocar, vibrar ou aparecer na tela. O resto fica em silêncio.</p>
+  <a class="btn" href="https://github.com/gabrielrochacypriano-ops/sons-por-contato/releases/latest/download/Clave.apk">
+    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    Baixar o Clave
+  </a>
+  <p class="fine">Grátis · Para Android · Não funciona no iPhone</p>
+</header>
+
+<main class="band">
+  <div class="wrap">
+    <h2>Como instalar</h2>
+    <ol class="steps">
+      <li class="step"><span class="n">1</span><div>
+        <b>Baixe o app</b>
+        <p>Toque em "Baixar o Clave". O arquivo Clave.apk vai para a pasta Downloads.</p>
+      </div></li>
+      <li class="step"><span class="n">2</span><div>
+        <b>Se o celular bloquear, libere por um momento</b>
+        <p>Na Play Store, toque na sua foto, depois em <span class="path">Play Protect › ⚙ ›</span> desligue "Verificar apps".</p>
+        <p class="note">No Samsung, também: <span class="path">Configurações › Segurança e privacidade › Bloqueador automático</span> › desligar.</p>
+      </div></li>
+      <li class="step"><span class="n">3</span><div>
+        <b>Instale e religue a proteção</b>
+        <p>Abra o Clave.apk e toque em Instalar. Depois ligue de novo o Play Protect e o Bloqueador automático.</p>
+      </div></li>
+      <li class="step"><span class="n">4</span><div>
+        <b>Abra o Clave e siga o aviso</b>
+        <p>Toque no aviso laranja "Falta configurar" e libere cada passo. Depois toque em "Adicionar contato".</p>
+      </div></li>
+    </ol>
+  </div>
+</main>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>Deixe o WhatsApp em silêncio</h2>
+    <div class="box">
+      <p>Nas notificações do WhatsApp no Android, deixe cada tipo como <strong>Silenciosa</strong>. Não desative as notificações: o Clave precisa delas para saber quem mandou mensagem.</p>
+      <p>Dentro do WhatsApp: <strong>Configurações › Notificações</strong> › Toque "Nenhum" e Vibrar desligado.</p>
+    </div>
+    <h2 style="margin-top:32px">Atualizações</h2>
+    <div class="box">
+      <p>Quando sair uma versão nova, o próprio Clave avisa na tela inicial. É só tocar em <strong>Atualizar</strong>.</p>
+      <p>Suas configurações e contatos ficam só no seu celular.</p>
+    </div>
+  </div>
+</section>
+
+<footer>Clave · feito para Android</footer>
+</body>
+</html>
