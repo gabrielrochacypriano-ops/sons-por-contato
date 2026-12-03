@@ -238,8 +238,13 @@ object Player {
         main.postDelayed(pararPreviaRun, 6_000)
     }
 
+    /**
+     * Teste de vibração na tela do app. Usa a categoria "alarme" para vibrar mesmo com o
+     * celular no silencioso (no silencioso o Android corta a vibração de notificação).
+     */
     fun previaVibracao(ctx: Context, id: String, forca: Int = 100) {
-        vibrar(ctx, id, forca, repetir = false, alarme = false)
+        runCatching { vibrator(ctx).cancel() }
+        main.postDelayed({ vibrar(ctx, id, forca, repetir = false, alarme = true) }, 60)
     }
 
     fun previaRegra(ctx: Context, r: Regra, chamada: Boolean) {
